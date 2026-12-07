@@ -18,7 +18,16 @@ class HewanRepository(
         return safeApiCall(
             call = { apiService.getHewan(search = cleanSearch, status = status?.apiValue) },
             messageOf = { it.message },
-            transform = { it.data }
+            transform = { body ->
+                // Fallback lokal menjaga search/filter tetap akurat jika backend tidak memproses query params
+                body.data.filter { item ->
+                    val matchesStatus = status == null || item.statusEnum == status
+                    val matchesSearch = cleanSearch == null ||
+                        item.nama.contains(cleanSearch, ignoreCase = true) ||
+                        item.jenis.contains(cleanSearch, ignoreCase = true)
+                    matchesStatus && matchesSearch
+                }
+            }
         )
     }
 
