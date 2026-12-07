@@ -202,6 +202,33 @@ class DataLayerTest {
     }
 
     @Test
+    fun getHewanAppliesLocalFilterFallbackWhenServerIgnoresQueryParams() = runBlocking {
+        tokenManager.saveSession(UserSession("jwt_abc", "u1", "gibran", "gibran@ternak.id"))
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """
+                    {
+                      "success": true,
+                      "data": [
+                        {"id":1,"nama":"Limosin A1","jenis":"Sapi","harga":24000000,"status":"tersedia"},
+                        {"id":2,"nama":"Limosin A2","jenis":"Sapi","harga":23000000,"status":"terjual"},
+                        {"id":3,"nama":"Garut B1","jenis":"Domba","harga":4500000,"status":"tersedia"}
+                      ]
+                    }
+                    """.trimIndent()
+                )
+        )
+
+        val result = hewanRepository.getAll(search = "limosin", status = HewanStatus.TERSEDIA)
+        assertTrue(result is ApiResult.Success)
+        val items = (result as ApiResult.Success).data
+        assertEquals(1, items.size)
+        assertEquals(1, items.first().id)
+    }
+
+    @Test
     fun errorParserFallsBackToExpressValidatorErrorsArray() {
         val raw = """{"success":false,"errors":[{"msg":"Password minimal 8 karakter","path":"password"}]}"""
         assertEquals("Password minimal 8 karakter", ApiErrorParser.parse(raw, 400))
