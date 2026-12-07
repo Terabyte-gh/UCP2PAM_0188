@@ -252,15 +252,14 @@ fun TernakNavGraph(
                 factory = HewanDetailViewModel.factory(hewanId, container.hewanRepository)
             )
             val detailState by detailViewModel.uiState.collectAsStateWithLifecycle()
-            val shouldRefresh by entry.savedStateHandle
-                .getStateFlow(KEY_DETAIL_REFRESH, false)
+            val detailNotice by entry.savedStateHandle
+                .getStateFlow<String?>(KEY_DETAIL_REFRESH, null)
                 .collectAsStateWithLifecycle()
 
-            LaunchedEffect(shouldRefresh) {
-                if (shouldRefresh) {
-                    entry.savedStateHandle.remove<Boolean>(KEY_DETAIL_REFRESH)
-                    detailViewModel.load()
-                }
+            LaunchedEffect(detailNotice) {
+                val msg = detailNotice ?: return@LaunchedEffect
+                entry.savedStateHandle.remove<String>(KEY_DETAIL_REFRESH)
+                detailViewModel.showNoticeAndReload(msg)
             }
 
             LaunchedEffect(detailState.deletedMessage) {
@@ -282,7 +281,8 @@ fun TernakNavGraph(
                     }
                 },
                 onDeleteConfirm = detailViewModel::delete,
-                onRetry = detailViewModel::load
+                onRetry = detailViewModel::load,
+                onDismissNotice = detailViewModel::dismissNotice
             )
         }
 
@@ -299,7 +299,7 @@ fun TernakNavGraph(
             LaunchedEffect(formState.savedMessage) {
                 val msg = formState.savedMessage ?: return@LaunchedEffect
                 formViewModel.consumeSaved()
-                navController.previousBackStackEntry?.savedStateHandle?.set(KEY_DETAIL_REFRESH, true)
+                navController.previousBackStackEntry?.savedStateHandle?.set(KEY_DETAIL_REFRESH, msg)
                 runCatching {
                     navController.getBackStackEntry(TernakRoutes.HOME)
                         .savedStateHandle[KEY_HOME_FEEDBACK] = msg
