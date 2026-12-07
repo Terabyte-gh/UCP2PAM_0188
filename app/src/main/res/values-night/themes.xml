@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.UCP2PAM_0188" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#181511</item>
+    </style>
+</resources>
