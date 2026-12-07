@@ -18,6 +18,7 @@ data class HewanDetailUiState(
     val isDeleting: Boolean = false,
     val errorMessage: String? = null,
     val actionError: String? = null,
+    val noticeMessage: String? = null,
     val deletedMessage: String? = null
 )
 
@@ -68,6 +69,15 @@ class HewanDetailViewModel(
                 }
             }
         }
+    }
+
+    fun showNoticeAndReload(message: String) {
+        _uiState.update { it.copy(noticeMessage = message) }
+        load()
+    }
+
+    fun dismissNotice() {
+        _uiState.update { it.copy(noticeMessage = null) }
     }
 
     fun consumeDeleted() {
