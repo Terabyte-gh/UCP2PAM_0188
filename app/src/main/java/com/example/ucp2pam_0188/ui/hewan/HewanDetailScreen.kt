@@ -38,7 +38,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -62,10 +64,18 @@ fun HewanDetailScreen(
     onEditClick: (Int) -> Unit,
     onDeleteConfirm: () -> Unit,
     onRetry: () -> Unit,
+    onDismissNotice: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(state.noticeMessage) {
+        if (!state.noticeMessage.isNullOrBlank()) {
+            delay(3_500L)
+            onDismissNotice()
+        }
+    }
 
     val hewan = state.hewan
     if (showDeleteDialog && hewan != null) {
@@ -220,6 +230,13 @@ fun HewanDetailScreen(
                     }
 
                     else -> {
+                        FeedbackBanner(
+                            message = state.noticeMessage,
+                            tone = BannerTone.Success,
+                            modifier = Modifier.padding(
+                                bottom = if (state.noticeMessage != null) 14.dp else 0.dp
+                            )
+                        )
                         FeedbackBanner(
                             message = state.actionError,
                             tone = BannerTone.Error,
