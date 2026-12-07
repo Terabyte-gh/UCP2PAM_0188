@@ -19,10 +19,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.ucp2pam_0188.di.AppContainer
 import com.example.ucp2pam_0188.ui.auth.AuthViewModel
 import com.example.ucp2pam_0188.ui.auth.LoginScreen
@@ -30,6 +32,11 @@ import com.example.ucp2pam_0188.ui.auth.RegisterScreen
 import com.example.ucp2pam_0188.ui.auth.SessionState
 import com.example.ucp2pam_0188.ui.auth.SessionViewModel
 import com.example.ucp2pam_0188.ui.components.TernakWordmark
+import com.example.ucp2pam_0188.ui.hewan.HewanDetailScreen
+import com.example.ucp2pam_0188.ui.hewan.HewanDetailViewModel
+import com.example.ucp2pam_0188.ui.hewan.HewanFormScreen
+import com.example.ucp2pam_0188.ui.hewan.HewanFormViewModel
+import com.example.ucp2pam_0188.ui.hewan.HewanListViewModel
 import com.example.ucp2pam_0188.ui.home.HomeScreen
 
 object TernakRoutes {
@@ -37,7 +44,17 @@ object TernakRoutes {
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val HOME = "home"
+    const val HEWAN_CREATE = "hewan_create"
+    const val ARG_HEWAN_ID = "hewanId"
+    const val HEWAN_DETAIL = "hewan_detail/{$ARG_HEWAN_ID}"
+    const val HEWAN_EDIT = "hewan_edit/{$ARG_HEWAN_ID}"
+
+    fun hewanDetail(id: Int): String = "hewan_detail/$id"
+    fun hewanEdit(id: Int): String = "hewan_edit/$id"
 }
+
+private const val KEY_HOME_FEEDBACK = "home_feedback"
+private const val KEY_DETAIL_REFRESH = "detail_refresh"
 
 @Composable
 fun TernakNavGraph(
@@ -148,18 +165,161 @@ fun TernakNavGraph(
             )
         }
 
-        composable(TernakRoutes.HOME) {
+        composable(TernakRoutes.HOME) { entry ->
             val activeSession = (sessionState as? SessionState.Authenticated)?.session
-            if (activeSession != null) {
-                HomeScreen(
-                    session = activeSession,
-                    isDarkTheme = isDarkTheme,
-                    onToggleTheme = onToggleTheme,
-                    onLogout = sessionViewModel::logout
-                )
-            } else {
+            if (activeSession == null) {
                 SessionLoadingScreen()
+                return@composable
             }
+
+            val listViewModel: HewanListViewModel = viewModel(
+                factory = HewanListViewModel.factory(container.hewanRepository)
+            )
+            val listState by listViewModel.uiState.collectAsStateWithLifecycle()
+            val pendingFeedback by entry.savedStateHandle
+                .getStateFlow<String?>(KEY_HOME_FEEDBACK, null)
+                .collectAsStateWithLifecycle()
+
+            LaunchedEffect(pendingFeedback) {
+                val msg = pendingFeedback ?: return@LaunchedEffect
+                entry.savedStateHandle.remove<String>(KEY_HOME_FEEDBACK)
+                listViewModel.showFeedbackAndRefresh(msg)
+            }
+
+            HomeScreen(
+                session = activeSession,
+                state = listState,
+                isDarkTheme = isDarkTheme,
+                onToggleTheme = onToggleTheme,
+                onSearchQueryChange = listViewModel::onSearchQueryChange,
+                onSubmitSearch = listViewModel::submitSearch,
+                onClearSearch = listViewModel::clearSearch,
+                onStatusFilterChange = listViewModel::onStatusFilterChange,
+                onResetFilters = listViewModel::resetFilters,
+                onRefresh = { listViewModel.refresh(showPullRefresh = true) },
+                onDismissFeedback = listViewModel::dismissFeedback,
+                onHewanClick = { id ->
+                    navController.navigate(TernakRoutes.hewanDetail(id)) {
+                        launchSingleTop = true
+                    }
+                },
+                onAddHewanClick = {
+                    navController.navigate(TernakRoutes.HEWAN_CREATE) {
+                        launchSingleTop = true
+                    }
+                },
+                onLogout = sessionViewModel::logout
+            )
+        }
+
+        composable(TernakRoutes.HEWAN_CREATE) {
+            val formViewModel: HewanFormViewModel = viewModel(
+                factory = HewanFormViewModel.factory(null, container.hewanRepository)
+            )
+            val formState by formViewModel.uiState.collectAsStateWithLifecycle()
+
+            LaunchedEffect(formState.savedMessage) {
+                val msg = formState.savedMessage ?: return@LaunchedEffect
+                formViewModel.consumeSaved()
+                runCatching {
+                    navController.getBackStackEntry(TernakRoutes.HOME)
+                        .savedStateHandle[KEY_HOME_FEEDBACK] = msg
+                }
+                navController.popBackStack()
+            }
+
+            HewanFormScreen(
+                state = formState,
+                onNavigateBack = { navController.popBackStack() },
+                onRetryLoad = formViewModel::retryLoad,
+                onNamaChange = formViewModel::onNamaChange,
+                onJenisChange = formViewModel::onJenisChange,
+                onHargaChange = formViewModel::onHargaChange,
+                onTanggalLahirChange = formViewModel::onTanggalLahirChange,
+                onTanggalLahirPicked = formViewModel::onTanggalLahirPicked,
+                onClearTanggalLahir = formViewModel::clearTanggalLahir,
+                onStatusChange = formViewModel::onStatusChange,
+                onSubmit = formViewModel::submit
+            )
+        }
+
+        composable(
+            route = TernakRoutes.HEWAN_DETAIL,
+            arguments = listOf(navArgument(TernakRoutes.ARG_HEWAN_ID) { type = NavType.IntType })
+        ) { entry ->
+            val hewanId = entry.arguments?.getInt(TernakRoutes.ARG_HEWAN_ID) ?: return@composable
+            val detailViewModel: HewanDetailViewModel = viewModel(
+                factory = HewanDetailViewModel.factory(hewanId, container.hewanRepository)
+            )
+            val detailState by detailViewModel.uiState.collectAsStateWithLifecycle()
+            val shouldRefresh by entry.savedStateHandle
+                .getStateFlow(KEY_DETAIL_REFRESH, false)
+                .collectAsStateWithLifecycle()
+
+            LaunchedEffect(shouldRefresh) {
+                if (shouldRefresh) {
+                    entry.savedStateHandle.remove<Boolean>(KEY_DETAIL_REFRESH)
+                    detailViewModel.load()
+                }
+            }
+
+            LaunchedEffect(detailState.deletedMessage) {
+                val msg = detailState.deletedMessage ?: return@LaunchedEffect
+                detailViewModel.consumeDeleted()
+                runCatching {
+                    navController.getBackStackEntry(TernakRoutes.HOME)
+                        .savedStateHandle[KEY_HOME_FEEDBACK] = msg
+                }
+                navController.popBackStack()
+            }
+
+            HewanDetailScreen(
+                state = detailState,
+                onNavigateBack = { navController.popBackStack() },
+                onEditClick = { id ->
+                    navController.navigate(TernakRoutes.hewanEdit(id)) {
+                        launchSingleTop = true
+                    }
+                },
+                onDeleteConfirm = detailViewModel::delete,
+                onRetry = detailViewModel::load
+            )
+        }
+
+        composable(
+            route = TernakRoutes.HEWAN_EDIT,
+            arguments = listOf(navArgument(TernakRoutes.ARG_HEWAN_ID) { type = NavType.IntType })
+        ) { entry ->
+            val hewanId = entry.arguments?.getInt(TernakRoutes.ARG_HEWAN_ID) ?: return@composable
+            val formViewModel: HewanFormViewModel = viewModel(
+                factory = HewanFormViewModel.factory(hewanId, container.hewanRepository)
+            )
+            val formState by formViewModel.uiState.collectAsStateWithLifecycle()
+
+            LaunchedEffect(formState.savedMessage) {
+                val msg = formState.savedMessage ?: return@LaunchedEffect
+                formViewModel.consumeSaved()
+                navController.previousBackStackEntry?.savedStateHandle?.set(KEY_DETAIL_REFRESH, true)
+                runCatching {
+                    navController.getBackStackEntry(TernakRoutes.HOME)
+                        .savedStateHandle[KEY_HOME_FEEDBACK] = msg
+                }
+                navController.popBackStack()
+            }
+
+            HewanFormScreen(
+                state = formState,
+                onNavigateBack = { navController.popBackStack() },
+                onRetryLoad = formViewModel::retryLoad,
+                onNamaChange = formViewModel::onNamaChange,
+                onJenisChange = formViewModel::onJenisChange,
+                onHargaChange = formViewModel::onHargaChange,
+                onTanggalLahirChange = formViewModel::onTanggalLahirChange,
+                onTanggalLahirPicked = formViewModel::onTanggalLahirPicked,
+                onClearTanggalLahir = formViewModel::clearTanggalLahir,
+                onStatusChange = formViewModel::onStatusChange,
+                onSubmit = formViewModel::submit
+            )
         }
     }
 }
