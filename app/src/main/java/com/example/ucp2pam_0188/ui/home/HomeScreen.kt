@@ -52,7 +52,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -101,6 +103,13 @@ fun HomeScreen(
     val colors = MaterialTheme.colorScheme
     val keyboardController = LocalSoftwareKeyboardController.current
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(state.feedbackMessage) {
+        if (!state.feedbackMessage.isNullOrBlank()) {
+            delay(3_500L)
+            onDismissFeedback()
+        }
+    }
 
     if (showLogoutDialog) {
         AlertDialog(
