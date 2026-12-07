@@ -67,7 +67,9 @@ object ApiErrorParser {
                     isUnauthorized = code == 401 || code == 403
                 )
             }
-            is SocketTimeoutException -> ApiResult.Error("Koneksi ke server timeout. Coba lagi.")
+            is SocketTimeoutException -> ApiResult.Error(
+                "Koneksi ke server timeout. Pastikan backend berjalan dan izin jaringan lokal aktif."
+            )
             is ConnectException, is UnknownHostException ->
                 ApiResult.Error("Tidak dapat terhubung ke server. Pastikan backend berjalan.")
             is IOException -> ApiResult.Error("Gangguan koneksi jaringan. Periksa koneksi Anda.")
