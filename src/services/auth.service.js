@@ -3,6 +3,12 @@ const { Op } = require('sequelize');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
+function httpError(message, statusCode) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  return err;
+}
+
 class AuthService {
   static async register(data) {
     const t = await db.sequelize.transaction();
@@ -16,15 +22,15 @@ class AuthService {
           ]
         },
         transaction: t,
-        lock: true 
+        lock: true
       });
 
       if (existingUser) {
         if (existingUser.email === data.email) {
-          throw new Error('Email sudah digunakan');
+          throw httpError('Email sudah digunakan', 409);
         }
         if (existingUser.username === data.username) {
-          throw new Error('Username sudah digunakan');
+          throw httpError('Username sudah digunakan', 409);
         }
       }
 
@@ -41,7 +47,6 @@ class AuthService {
       const userJson = user.toJSON();
       delete userJson.password;
       return userJson;
-
     } catch (error) {
       await t.rollback();
       throw error;
@@ -49,20 +54,26 @@ class AuthService {
   }
 
   static async login(email, password) {
+    if (!process.env.JWT_SECRET) {
+      throw httpError('Konfigurasi JWT server belum lengkap', 500);
+    }
+
     const user = await db.Account.findOne({ where: { email } });
-    if (!user) throw new Error('User tidak ditemukan');
+    if (!user) throw httpError('User tidak ditemukan', 401);
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) throw new Error('Password salah');
+    if (!isMatch) throw httpError('Password salah', 401);
 
-    // Buat Token JWT
     const token = jwt.sign(
-      { id: user.id, username: user.username },
+      { id: user.id, username: user.username, email: user.email },
       process.env.JWT_SECRET,
       { expiresIn: '1d' }
     );
 
-    return { token, user: { id: user.id, username: user.username } };
+    return {
+      token,
+      user: { id: user.id, username: user.username, email: user.email }
+    };
   }
 }
 
