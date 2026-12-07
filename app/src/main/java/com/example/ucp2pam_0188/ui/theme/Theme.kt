@@ -1,58 +1,84 @@
 package com.example.ucp2pam_0188.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
+object TernakShapes {
+    val Card = RoundedCornerShape(16.dp)
+    val Button = RoundedCornerShape(12.dp)
+    val Input = RoundedCornerShape(10.dp)
+    val Stamp = RoundedCornerShape(6.dp)
+}
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+    primary = PasturePrimary,
+    onPrimary = OnPasturePrimary,
+    primaryContainer = PastureContainer,
+    onPrimaryContainer = OnPastureContainer,
+    secondary = LoamSecondary,
+    onSecondary = OnLoamSecondary,
+    secondaryContainer = LoamContainer,
+    onSecondaryContainer = OnLoamContainer,
+    tertiary = TerracottaAccent,
+    onTertiary = OnTerracottaAccent,
+    tertiaryContainer = TerracottaContainer,
+    onTertiaryContainer = OnTerracottaContainer,
+    background = LinenBg,
+    onBackground = LoamInk,
+    surface = CreamSurface,
+    onSurface = LoamInk,
+    surfaceVariant = ChaffSurfaceVariant,
+    onSurfaceVariant = BarkMuted,
+    outline = FieldOutline,
+    outlineVariant = HairlineBorder,
+    error = BrickError,
+    onError = OnBrickError,
+    errorContainer = BrickErrorContainer,
+    onErrorContainer = OnBrickErrorContainer
+)
 
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+private val DarkColorScheme = darkColorScheme(
+    primary = SageLightPrimary,
+    onPrimary = OnSageDark,
+    primaryContainer = SageDarkContainer,
+    onPrimaryContainer = OnSageLightContainer,
+    secondary = SandSecondary,
+    onSecondary = OnSandDark,
+    secondaryContainer = SandDarkContainer,
+    onSecondaryContainer = OnSandLightContainer,
+    tertiary = ClayLightAccent,
+    onTertiary = OnClayDark,
+    tertiaryContainer = ClayDarkContainer,
+    onTertiaryContainer = OnClayLightContainer,
+    background = NightSoilBg,
+    onBackground = ParchmentInk,
+    surface = NightCardSurface,
+    onSurface = ParchmentInk,
+    surfaceVariant = NightVariant,
+    onSurfaceVariant = StoneMuted,
+    outline = NightOutline,
+    outlineVariant = NightHairline,
+    error = ErrorLight,
+    onError = OnErrorDark,
+    errorContainer = ErrorDarkContainer,
+    onErrorContainer = OnErrorLightContainer
 )
 
 @Composable
-fun UCP2PAM_0188Theme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+fun TernakKUTheme(
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    // Dynamic color dinonaktifkan agar palet hangat bumi tetap konsisten di Android 12+
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = TernakTypography,
         content = content
     )
 }
